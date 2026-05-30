@@ -6,21 +6,26 @@
 - [[Module Reference]]
 - [[Tab System]]
 
-**Deep Dives**
+**Forensics & DPI**
+- [[Deep Packet Inspection]]
+- [[TLS Decryption]]
+- [[JA4 Fingerprinting]]
 - [[Packet Capture Engine]]
 - [[Stream Reassembly]]
 - [[Display Filters]]
-- [[Expert Info and Coloring]]
 - [[Network Intelligence]]
+
+**System & Platform**
+- [[eBPF Process Attribution]]
+- [[Sandbox]]
+- [[Platform Support]]
+- [[Permissions]]
 - [[Traceroute]]
 - [[AI Insights]]
 
 **Reference**
-- [[Platform Support]]
+- [[Keyboard Controls]]
 - [[Build System]]
 - [[Dependencies]]
-- [[Keyboard Controls]]
-- [[Permissions]]
 - [[Testing]]
-- [[Codebase Statistics]]
 - [[Troubleshooting]]

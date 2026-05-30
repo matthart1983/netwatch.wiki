@@ -1,22 +1,32 @@
 # Project Overview
 
-**NetWatch** is a cross-platform terminal UI (TUI) application for real-time network monitoring and diagnostics. It is published to crates.io as `netwatch-tui` (v0.3.6) and built entirely in Rust using `ratatui` + `crossterm` for rendering, `tokio` for async, and `libpcap` for packet capture.
+**NetWatch** is a terminal UI (TUI) for real-time network diagnostics and forensics.
+It is published to crates.io as `netwatch-tui` (**v0.24.0**) and built entirely in
+Rust — `ratatui` + `crossterm` for rendering, `tokio` for async, libpcap for
+capture, and [`netwatch-sdk`](https://github.com/matthart1983/netwatch-sdk) for the
+Linux eBPF path.
 
 ## Goals
 
-- Real-time visibility into network traffic and bandwidth per interface
-- Active connection enumeration with process attribution (PID + name)
-- Network configuration discovery (gateway, DNS, hostname)
-- Health probing (ICMP ping to gateway/DNS)
-- Wireshark-style packet capture with deep protocol inspection
-- AI-powered network analysis via local Ollama
-- Lightweight, keyboard-driven, cross-platform (Linux, macOS, Windows)
+- Real-time visibility into traffic and bandwidth per interface
+- Active connection enumeration with kernel-level process attribution
+- Deep packet inspection: 17 L7 decoders, TLS 1.3 decryption, JA4 fingerprinting
+- Built-in threat detection (port scan, beaconing, DNS tunneling)
+- Flight Recorder: rolling capture + portable incident bundles
+- Health probing, topology + traceroute, GeoIP/WHOIS enrichment
+- Self-sandboxing on Linux (Landlock) for safe capture on production hosts
+- Optional AI analysis via local/cloud Ollama
+- Lightweight, keyboard-driven, zero-config
 
 ## Non-Goals
 
-- Remote host monitoring or agent-based collection
-- Historical data storage or alerting
-- Full protocol dissector plugin system
+- Remote/agent-based fleet monitoring (that's [NetWatch Cloud](https://www.netwatchlabs.com), a separate project)
+- Long-term historical data storage
+- A full protocol-dissector plugin system
+
+## Platforms
+
+Supported: **macOS** and **Linux**. See [[Platform Support]].
 
 ## Repository
 

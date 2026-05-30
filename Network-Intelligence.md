@@ -1,24 +1,40 @@
 # Network Intelligence
 
-## GeoIP Lookup
+NetWatch combines two things under "network intelligence": **threat detection** that
+watches your live traffic for trouble, and **enrichment** that adds context (GeoIP,
+WHOIS, reverse DNS) to addresses. Detection logic lives in
+`src/collectors/network_intel.rs`.
 
-- **Source:** `ip-api.com` (free, no API key)
-- **Rate limit:** 1 request per 1.4 seconds
-- **Data:** Country code, country name, city, organization/AS
-- **Cache:** Up to 4096 entries, evicts 25% oldest when full
-- **Private IP filter:** Automatically skips RFC1918, loopback, link-local, ULA, multicast
-- **Toggle:** `g` key to show/hide geo column
+## Threat detection
 
-## WHOIS / RDAP Lookup
+Runs in the background with no setup. Alerts are color-coded and surface in the
+Timeline tab; a **critical** alert automatically freezes an armed Flight Recorder so
+the evidence is captured before you even look.
 
-- **Source:** `rdap.org` (free RDAP endpoint)
-- **Rate limit:** 1 request per 2 seconds
-- **Data:** Network name, IP range, organization (from vCard), country, description
-- **Cache:** Up to 2048 entries
-- **Trigger:** `W` key on selected connection or packet
+| Detector | Fires on |
+|----------|----------|
+| **Port scan** | Many distinct destination ports from one source in a short window |
+| **Beaconing** | Regular-interval outbound connections with low jitter (C2-style) |
+| **DNS tunnel** | High-volume unique subdomains or abnormally long query names |
+| **Bandwidth** | Per-interface rate crossing a configurable threshold |
 
-## Reverse DNS
+Thresholds are tunable in Settings (`,`). Alert history is bounded and included in
+exported [Flight Recorder](https://github.com/matthart1983/netwatch#flight-recorder)
+incident bundles (`alerts.json`).
 
-- **Built into PacketCollector** via `DnsCache`
-- **Runs in background thread** using `ToSocketAddrs` for reverse resolution
-- **Cache:** Up to 4096 entries with Pending dedup
+## Enrichment
+
+### GeoIP
+- **Source:** MaxMind `.mmdb` (offline, if configured) or `ip-api.com` fallback
+- **Data:** country, city, organization/AS
+- **Cache:** up to 4096 entries; skips private/loopback/link-local IPs
+- **Toggle:** `g` in the Connections tab
+
+### WHOIS / RDAP
+- **Source:** `rdap.org`
+- **Data:** network name, IP range, organization, country
+- **Trigger:** `W` on a selected connection or packet
+
+### Reverse DNS
+- Background resolution via the packet collector's DNS cache (up to 4096 entries,
+  with pending dedup), feeding the `host:` display filter.

@@ -1,22 +1,39 @@
 # Platform Support
 
+NetWatch's maintained, user-facing support promise is **macOS and Linux**. There is
+platform-specific code in the tree for Windows, but it is not a supported target and
+is not part of release testing.
+
 ## Feature Matrix
 
-| Feature | Linux | macOS | Windows |
-|---------|-------|-------|---------|
-| Interface stats | `/sys/class/net` | `netstat -ib` | PowerShell / `netstat -e` |
-| Interface info | `/sys/class/net` + `ip addr` | `ifconfig` | `ipconfig /all` + `netsh` |
-| Connections | `ss -tunap` | `lsof -i -n -P` | `netstat -ano` + `tasklist` |
-| Gateway discovery | `ip route` | `netstat -rn` | `route print` |
-| DNS discovery | `/etc/resolv.conf` | `/etc/resolv.conf` + `scutil --dns` | `ipconfig /all` |
-| Hostname | `gethostname()` | `gethostname()` | `COMPUTERNAME` env |
-| Health probes | `ping -c 3 -W 1` | `ping -c 3 -t 1` | `ping -n 3 -w 1000` |
-| Packet capture | libpcap | libpcap (BPF) | Npcap |
-| Traceroute | `traceroute -n` | `traceroute -n` | `tracert -d` |
-| MTU | `/sys/class/net/*/mtu` | `ifconfig` | `netsh interface ipv4 show subinterfaces` |
+| Feature | Linux | macOS |
+|---------|-------|-------|
+| Interface stats | `/sys/class/net/*/statistics` | `netstat -ib` |
+| Interface info | `/sys/class/net` + `ip addr` | `ifconfig` |
+| Connections | `/proc/net/tcp` + eBPF kprobe | `lsof` + PKTAP |
+| Process attribution | eBPF kprobe (fallback: `lsof`/`ss`) | PKTAP per-packet |
+| Gateway discovery | `ip route` | `netstat -rn` |
+| DNS discovery | `/etc/resolv.conf` | `/etc/resolv.conf` + `scutil --dns` |
+| Health probes | native DGRAM ICMP | native DGRAM ICMP |
+| Packet capture | libpcap | libpcap (BPF) |
+| Traceroute | native UDP+TTL (`IP_RECVERR`) | native UDP+TTL |
+| Sandbox | Landlock | — (not on roadmap) |
 
-## Windows-Specific Handling
+## Linux specifics
 
-- **Npcap SDK:** `build.rs` auto-downloads from npcap.com if not found
-- **Device name mapping:** `resolve_device_name()` maps friendly names (e.g., "Ethernet") to `\Device\NPF_{GUID}` paths using `pcap::Device::list()`
-- **MTU:** Parsed from `netsh interface ipv4 show subinterfaces` into a HashMap
+- **eBPF process attribution** via a kprobe (kernel ≥ 5.10) — see
+  [[eBPF Process Attribution]]. Falls back to polling when unavailable.
+- **Landlock sandbox** drops capabilities + enforces a filesystem allow-list after
+  setup — see [[Sandbox]].
+- **`setcap`** grants capture + eBPF without running as root — see [[Permissions]].
+
+## macOS specifics
+
+- **PKTAP** provides per-packet process attribution.
+- Packet capture needs `/dev/bpf*` access (`sudo`, or `chmod` the device).
+
+## Why not Windows / sandbox parity
+
+The sandbox threat model is production-capture-specific, and that audience is
+overwhelmingly Linux. Chasing Windows/Seatbelt parity would buy feature-matrix
+symmetry without buying users meaningful security.

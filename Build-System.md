@@ -5,7 +5,7 @@
 ```toml
 [package]
 name = "netwatch-tui"
-version = "0.3.6"
+version = "0.24.0"
 edition = "2021"
 ```
 

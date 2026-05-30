@@ -1,114 +1,63 @@
 # Module Reference
 
-## Entry Point & App Core
+A map of the current `src/` tree (v0.24.0). Line counts are intentionally omitted
+to avoid drift; this is a where-things-live guide.
 
-### `src/main.rs` (34 lines)
+## App core
 
-The binary entry point. Sets up the terminal (raw mode, alternate screen, mouse capture), creates a `CrosstermBackend`, runs `app::run()`, then restores the terminal on exit.
+| Path | Role |
+|------|------|
+| `src/main.rs` | Entry point; terminal setup, `--generate-config`, CLI flags |
+| `src/lib.rs` | Library root; module exports |
+| `src/app.rs` | Central state, the `Tab` enum (9 tabs), tick cascade, key handling, render dispatch |
+| `src/event.rs` | Crossterm → `AppEvent::Key`/`Tick` on a dedicated thread |
+| `src/state.rs` | UI state (scroll, filters, overlays, recorder armed/frozen) |
+| `src/config.rs` | Persistent config (theme, tabs, GeoIP paths, TLS keylog path, thresholds) |
+| `src/theme.rs` | The 5 built-in themes |
+| `src/sort.rs` | Connection/column sorting |
+| `src/graph.rs` | Sparkline / histogram rendering |
+| `src/logging.rs` | File-only structured logging |
+| `src/clipboard.rs` | Clipboard helpers |
+| `src/remote.rs` | `--remote` metrics streaming |
+| `src/sandbox/` | Landlock filesystem + capability sandbox (Linux) — see [[Sandbox]] |
 
-### `src/lib.rs` (5 lines)
+## Collectors (`src/collectors/`)
 
-Library crate root. Exports all public modules: `app`, `collectors`, `event`, `platform`, `ui`.
+| Module | Role |
+|--------|------|
+| `traffic.rs` | Per-interface rates + sparkline history |
+| `connections.rs` | Socket enumeration, process attribution, timeline, exports |
+| `config.rs` | Gateway / DNS / hostname discovery |
+| `health.rs` | Native ICMP probes to gateway/DNS |
+| `packets/` | Capture, decode orchestration, filter DSL, dns cache, pcap export |
+| `process_bandwidth.rs` | Per-process RX/TX ranking |
+| `network_intel.rs` | Threat detection (port scan, beaconing, DNS tunnel, bandwidth) |
+| `incident.rs` | Flight Recorder rolling window + bundle export |
+| `traceroute.rs` | Native traceroute jobs |
+| `whois.rs` | RDAP/WHOIS lookups |
+| `geo.rs` | GeoIP via MaxMind `.mmdb` or `ip-api.com` |
+| `insights.rs` | Opt-in Ollama analysis |
+| `quic.rs` | QUIC flow assembly support |
 
-### `src/app.rs` (867 lines)
+## Deep packet inspection (`src/dpi/`)
 
-The central nervous system of NetWatch. Contains:
+L7 classifiers: `tls.rs`, `tls_decrypt.rs`, `quic.rs`, `http.rs`, `dns.rs`,
+`ssh.rs`, `mqtt.rs`, `snmp.rs`, `bittorrent.rs`, `ftp.rs`, `netbios.rs`, `ssdp.rs`,
+`stun.rs`, `llmnr.rs`, plus `ja4.rs` / `ja4_db.rs` for fingerprinting. See
+[[Deep Packet Inspection]].
 
-- **`Tab` enum** — 8 variants: `Dashboard`, `Connections`, `Interfaces`, `Packets`, `Stats`, `Topology`, `Timeline`, `Insights`
-- **`TimelineWindow` enum** — 5 time window sizes: 1m, 5m, 15m, 30m, 1h
-- **`StreamDirectionFilter` enum** — `Both`, `AtoB`, `BtoA`
-- **`App` struct** — Holds all application state (9 collectors, UI state, tick counters)
-- **`App::new()`** — Initializes all collectors, picks the best default capture interface
-- **`App::tick()`** — Called every ~1s; updates traffic, connections, health, config, timeline, insights
-- **`run()`** — The main event loop processing Key and Tick events
+## eBPF (`src/ebpf/`, Linux)
 
-### `src/event.rs` (46 lines)
+`mod.rs`, `conn_tracker.rs` (kprobe connection attribution), `rtt_monitor.rs`. See
+[[eBPF Process Attribution]].
 
-- **`AppEvent`** — `Key(KeyEvent)` or `Tick`
-- **`EventHandler`** — Spawns a dedicated OS thread that polls terminal events at 1000ms intervals
+## UI (`src/ui/`)
 
-## Collectors (Data Layer)
+One renderer per tab — `dashboard`, `connections`, `interfaces`, `packets`,
+`stats`, `topology`, `timeline`, `processes`, `insights` — plus `help`, `settings`,
+and shared `widgets`. All follow `render(f, app, area)`.
 
-### `src/collectors/traffic.rs` (104 lines)
+## Platform (`src/platform/`)
 
-Polls interface RX/TX byte counters and computes rates. Maintains 60-sample sparkline history per interface. Updates every tick (1s).
-
-### `src/collectors/connections.rs` (521 lines)
-
-Enumerates active network sockets with process attribution. Platform-specific: `lsof` (macOS), `ss` (Linux), `netstat` (Windows). Includes `ConnectionTimeline` for tracking connection lifetimes (max 2000 tracked). Updates every 2s.
-
-### `src/collectors/config.rs` (142 lines)
-
-Discovers gateway, DNS servers, and hostname. Platform-specific commands for each. Updates every 10s.
-
-### `src/collectors/health.rs` (268 lines)
-
-ICMP ping probes to gateway and DNS. Parses ping output across all platforms. Maintains 60-sample RTT history. Updates every 5s. Requires root/sudo.
-
-### `src/collectors/packets.rs` (2,133 lines) — *Largest file*
-
-Live packet capture with deep protocol decoding (DNS, TLS, HTTP, ICMP, ARP, DHCP, NTP, mDNS), stream tracking, TCP handshake timing, expert classification, reverse DNS, and PCAP export. Max 5000 packets buffered.
-
-### `src/collectors/geo.rs` (209 lines)
-
-Background GeoIP lookups via ip-api.com. Rate-limited (1.4s), cached (4096 entries), skips private IPs.
-
-### `src/collectors/whois.rs` (209 lines)
-
-On-demand RDAP WHOIS lookups via rdap.org. Rate-limited (2s), cached (2048 entries).
-
-### `src/collectors/insights.rs` (533 lines)
-
-AI-powered network analysis via local Ollama. Builds NetworkSnapshot from last 500 packets, sends to llama3.2 every 15s.
-
-### `src/collectors/traceroute.rs` (229 lines)
-
-Built-in traceroute using `traceroute` (Unix) or `tracert` (Windows). Parses hop data with RTT values.
-
-## UI (Presentation Layer)
-
-All UI modules follow the pattern: `render(f: &mut Frame, app: &App, area: Rect)`.
-
-### `src/ui/dashboard.rs` (481 lines)
-Composite view: interface table, bandwidth sparklines, top connections, health, latency heatmap.
-
-### `src/ui/connections.rs` (356 lines)
-Sortable connection table with GeoIP, traceroute overlay.
-
-### `src/ui/interfaces.rs` (216 lines)
-Per-interface detail: IPs, MAC, MTU, stats, sparklines.
-
-### `src/ui/packets.rs` (755 lines)
-Packet capture UI: packet list, detail pane, hex dump, stream view, filter bars.
-
-### `src/ui/stats.rs` (323 lines)
-Protocol hierarchy table and handshake latency histogram.
-
-### `src/ui/topology.rs` (611 lines)
-ASCII network topology map with health indicators and traceroute overlay.
-
-### `src/ui/timeline.rs` (295 lines)
-Gantt-style connection timeline with adjustable time windows.
-
-### `src/ui/insights.rs` (197 lines)
-AI insights display with status states and scrollable insight list.
-
-### `src/ui/help.rs` (189 lines)
-Scrollable help overlay with keybinding reference, filter syntax, expert legend.
-
-### `src/ui/widgets.rs` (23 lines)
-`format_bytes_rate()` and `format_bytes_total()` utilities.
-
-## Platform Abstraction
-
-### `src/platform/mod.rs` (61 lines)
-Shared types (`InterfaceStats`, `InterfaceInfo`) and platform dispatch.
-
-### `src/platform/linux.rs` (113 lines)
-Reads `/sys/class/net` and `ip addr show`.
-
-### `src/platform/macos.rs` (105 lines)
-Parses `netstat -ib` and `ifconfig`.
-
-### `src/platform/windows.rs` (262 lines)
-PowerShell stats, `ipconfig /all`, `netsh` for MTU, NPF device name mapping.
+`mod.rs` (shared types + dispatch), `linux.rs`, `macos.rs`, `pktap.rs` (macOS
+per-packet attribution), `windows.rs` (unsupported target; present but not release-tested).

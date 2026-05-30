@@ -1,33 +1,52 @@
 # NetWatch Wiki
 
-> **Real-time network diagnostics in your terminal — like htop for your network.**
+> **Network forensics that fits in your terminal.** Wireshark's depth, `htop`'s speed, pure Rust, zero config.
 
-Welcome to the NetWatch wiki! This documentation covers the full architecture, module reference, and usage guide for [NetWatch](https://github.com/matthart1983/netwatch) v0.3.6.
+Documentation for [NetWatch](https://github.com/matthart1983/netwatch) **v0.24.0**.
+
+NetWatch is a real-time network diagnostics TUI: a live dashboard, deep packet
+inspection with TLS 1.3 decryption and JA4 fingerprinting, kernel-level process
+attribution, built-in threat detection, and a Flight Recorder — in one zero-config
+binary. This wiki covers the user-facing deep dives and current architecture.
+For contributor-facing architecture/maintenance notes, see
+[`WIKI.md`](https://github.com/matthart1983/netwatch/blob/main/WIKI.md) in the repo.
 
 ---
 
 ## Pages
 
+### Forensics & DPI
 | Page | Description |
 |------|-------------|
-| [[Project Overview]] | Goals, non-goals, and repository info |
-| [[Architecture]] | Three-layer design, key decisions, data flow |
-| [[Module Reference]] | Detailed docs for all 24 source files |
-| [[Tab System]] | The 8 UI tabs and how they work |
-| [[Packet Capture Engine]] | libpcap integration, protocol decoding pipeline |
+| [[Deep Packet Inspection]] | The 17 L7 protocol decoders and what each extracts |
+| [[TLS Decryption]] | Decrypting TLS 1.3 via `SSLKEYLOGFILE` |
+| [[JA4 Fingerprinting]] | JA4 / JA4Q client fingerprints and threat hunting |
+| [[Packet Capture Engine]] | libpcap integration and the decode pipeline |
 | [[Stream Reassembly]] | TCP/UDP stream tracking and Follow Stream |
 | [[Display Filters]] | Wireshark-style display and BPF capture filters |
-| [[Expert Info and Coloring]] | Severity classification and visual indicators |
-| [[Network Intelligence]] | GeoIP, WHOIS/RDAP, and reverse DNS |
-| [[Traceroute]] | Built-in hop-by-hop traceroute system |
-| [[AI Insights]] | Ollama integration for AI-powered analysis |
-| [[Platform Support]] | Linux, macOS, and Windows feature matrix |
-| [[Build System]] | Cargo, build.rs, and Nix flake |
-| [[Dependencies]] | Crate and system dependencies |
+| [[Network Intelligence]] | Threat detection + GeoIP/WHOIS/reverse-DNS enrichment |
+
+### System & platform
+| Page | Description |
+|------|-------------|
+| [[eBPF Process Attribution]] | Kernel kprobe attribution and graceful fallback |
+| [[Sandbox]] | The Landlock filesystem + capability sandbox (Linux) |
+| [[Platform Support]] | macOS + Linux feature matrix |
+| [[Permissions]] | Privilege model, `setcap`, graceful degradation |
+| [[Traceroute]] | Built-in hop-by-hop traceroute |
+| [[AI Insights]] | Opt-in Ollama integration for AI-powered analysis |
+
+### Reference
+| Page | Description |
+|------|-------------|
+| [[Project Overview]] | Goals, non-goals, repository info |
+| [[Architecture]] | Layered design, collectors, data flow |
+| [[Module Reference]] | Source-tree map |
+| [[Tab System]] | The 9 UI tabs |
 | [[Keyboard Controls]] | Complete keybinding reference |
-| [[Permissions]] | Privilege model and graceful degradation |
-| [[Testing]] | Unit test coverage and running tests |
-| [[Codebase Statistics]] | Lines of code, file sizes, metrics |
+| [[Build System]] | Cargo, build.rs, Nix flake |
+| [[Dependencies]] | Crate and system dependencies |
+| [[Testing]] | Test coverage and running tests |
 | [[Troubleshooting]] | Common problems and solutions |
 
 ---
@@ -38,18 +57,14 @@ Welcome to the NetWatch wiki! This documentation covers the full architecture, m
 # Install from crates.io
 cargo install netwatch-tui
 
-# Or build from source
-git clone https://github.com/matthart1983/netwatch.git
-cd netwatch
-cargo build --release
-
-# Run (basic mode)
-netwatch
-
-# Run (full mode — packet capture + health probes)
+# Run — full mode (capture + health probes) needs elevated privileges
 sudo netwatch
+
+# Linux: grant capabilities once, then run as your normal user
+sudo setcap 'cap_net_raw,cap_bpf,cap_perfmon+eip' "$(which netwatch)"
+netwatch
 ```
 
 ---
 
-*NetWatch v0.3.6 • [GitHub](https://github.com/matthart1983/netwatch) • MIT License*
+*NetWatch v0.24.0 • [GitHub](https://github.com/matthart1983/netwatch) • MIT License*
