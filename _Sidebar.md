@@ -1,31 +1,35 @@
-### NetWatch Wiki
+# NetWatch
+
+> Release baseline: [v0.39.0](https://github.com/matthart1983/netwatch/releases/tag/v0.39.0). Reviewed 2026-11-01. [Page source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/wiki/_Sidebar.md). Development-only behavior is labeled unreleased.
 
 - [[Home]]
 - [[Project Overview]]
 - [[Architecture]]
 - [[Module Reference]]
 - [[Tab System]]
-
-**Forensics & DPI**
-- [[Deep Packet Inspection]]
-- [[TLS Decryption]]
-- [[JA4 Fingerprinting]]
+- [[Keyboard Controls]]
 - [[Packet Capture Engine]]
 - [[Stream Reassembly]]
-- [[Display Filters]]
-- [[Network Intelligence]]
-
-**System & Platform**
-- [[eBPF Process Attribution]]
 - [[Sandbox]]
-- [[Platform Support]]
 - [[Permissions]]
-- [[Traceroute]]
+- [[Platform Support]]
 - [[AI Insights]]
-
-**Reference**
-- [[Keyboard Controls]]
+- [[Testing]]
 - [[Build System]]
 - [[Dependencies]]
-- [[Testing]]
+- [[eBPF Process Attribution]]
+- [[Deep Packet Inspection]]
+- [[Display Filters]]
+- [[Expert Info and Coloring]]
+- [[JA4 Fingerprinting]]
+- [[Network Intelligence]]
+- [[TLS Decryption]]
+- [[Traceroute]]
 - [[Troubleshooting]]
+- [[Codebase Statistics]]
+- [[Getting Started]]
+- [[Doctor]]
+- [[Diagnose and Coverage]]
+- [[Egress]]
+- [[Configuration and Privacy]]
+- [[Daemon and Metrics]]

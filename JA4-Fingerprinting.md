@@ -1,30 +1,9 @@
-# JA4 Fingerprinting
+# JA4 fingerprints
 
-NetWatch computes [Foxio **JA4**](https://github.com/FoxIO-LLC/ja4) client
-fingerprints for TLS and **JA4Q** for QUIC, from the ClientHello / QUIC Initial.
-A JA4 fingerprint summarizes the client's TLS stack — version, cipher list,
-extensions, signature algorithms — into a stable string that's the same across
-connections from the same software, regardless of destination.
+> Release baseline: [v0.39.0](https://github.com/matthart1983/netwatch/releases/tag/v0.39.0). Reviewed 2026-11-01. [Page source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/wiki/JA4-Fingerprinting.md). Development-only behavior is labeled unreleased.
 
-## Why it matters
+JA4/JA4Q summarize observed TLS/QUIC ClientHello characteristics. Similar stacks can share a fingerprint, and versions/configuration can change it; a match is an investigation clue, not unique process identity or a malware verdict.
 
-- **Threat hunting** — malware and tooling often have distinctive TLS stacks.
-  Pivot on a fingerprint to find every flow from the same client, even to
-  different hosts.
-- **Inventory** — see how many distinct client stacks are talking on your network.
+Use `ja4:<fingerprint>` in [[Display Filters]]. Missing/incomplete handshakes can prevent fingerprinting; ECH outer metadata does not reveal the hidden destination.
 
-## Using it
-
-Every fingerprinted packet can be filtered by its JA4 value in the Packets tab:
-
-```
-ja4:t13d1516h2_8daaf6152771_b186095e22b6
-```
-
-Combine with other [[Display Filters]] to scope a hunt, e.g.
-`ja4:<fp> and !host:trusted.example.com`.
-
-## Related
-
-- [[Deep Packet Inspection]] — the full set of decoders
-- [[TLS Decryption]] — reading decrypted application data
+See the [fingerprint reference](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/REFERENCE.md#threat-hunting-with-ja4) and [[eBPF Process Attribution]] for the separate ownership evidence model.

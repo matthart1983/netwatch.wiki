@@ -1,42 +1,9 @@
-# Stream Reassembly
+# Stream tracking and reassembly
 
-TCP/UDP stream tracking enables "Follow TCP Stream" functionality similar to Wireshark.
+> Release baseline: [v0.39.0](https://github.com/matthart1983/netwatch/releases/tag/v0.39.0). Reviewed 2026-11-01. [Page source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/wiki/Stream-Reassembly.md). Development-only behavior is labeled unreleased.
 
-## Stream Identification
+Stream tracking groups bidirectional flows and retains payloads for inspection. It does not guarantee complete TCP reconstruction or recovery from capture gaps. Press `s` on a packet for the stream view; use the [key reference](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/REFERENCE.md#stream-view).
 
-A stream is identified by a canonical 4-tuple: `(protocol, addr_a, addr_b)` where `addr_a ≤ addr_b` (lexicographic ordering ensures bidirectional matching).
+Retention has per-stream limits, a stream-count limit and a global stream budget: one eighth of detected host memory, capped at 256 MiB (the cap is used when memory is unknown). The packet ring has a separate 32 MiB byte budget. These are not total process RSS limits. See [PERFORMANCE](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/PERFORMANCE.md) and the [tracker](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/src/collectors/packets/mod.rs).
 
-## Data Model
-
-```rust
-StreamKey { protocol: Tcp|Udp, addr_a: (ip, port), addr_b: (ip, port) }
-StreamSegment { packet_id, timestamp, direction: AtoB|BtoA, payload: Vec<u8> }
-Stream { index, key, segments, total_bytes_a_to_b, total_bytes_b_to_a,
-         packet_count, initiator, total_payload_bytes, handshake }
-```
-
-## StreamTracker
-
-- `HashMap<StreamKey, u32>` — Maps 4-tuples to stream indices
-- `Vec<Stream>` — All tracked streams, indexed by stream index
-- `next_index: u32` — Auto-incrementing counter
-
-**Memory bounds:**
-- Max `MAX_STREAM_SEGMENTS` (10,000) segments per stream
-- Max `MAX_STREAM_BYTES` (2 MB) payload per stream
-- Oldest segments dropped when exceeded
-
-## TCP Handshake Timing
-
-The `TcpHandshake` struct records nanosecond timestamps for SYN, SYN-ACK, and ACK packets:
-- `syn_to_syn_ack_ms()` — Network latency
-- `syn_ack_to_ack_ms()` — Client processing time
-- `total_ms()` — Total handshake duration
-
-## Stream View UI
-
-Press `s` on a selected packet to open the stream view overlay:
-- **Text mode:** UTF-8 payload with direction arrows (`→` / `←`), non-printable bytes shown as `·`
-- **Hex mode:** Side-by-side hex dump + ASCII
-- **Direction filter:** Show both / A→B only / B→A only
-- **Navigation:** Scroll with ↑↓, toggle hex with `h`, close with Esc
+v0.39.0 does not include the subsequent split-TCP-ClientHello fix. That development improvement still does not handle out-of-order segments or a ClientHello split across TLS records. See [release distinctions](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/REFERENCE.md#deep-packet-inspection).

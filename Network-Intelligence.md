@@ -1,40 +1,9 @@
-# Network Intelligence
+# Network intelligence
 
-NetWatch combines two things under "network intelligence": **threat detection** that
-watches your live traffic for trouble, and **enrichment** that adds context (GeoIP,
-WHOIS, reverse DNS) to addresses. Detection logic lives in
-`src/collectors/network_intel.rs`.
+> Release baseline: [v0.39.0](https://github.com/matthart1983/netwatch/releases/tag/v0.39.0). Reviewed 2026-11-01. [Page source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/wiki/Network-Intelligence.md). Development-only behavior is labeled unreleased.
 
-## Threat detection
+Traffic heuristics can flag scans, beaconing, DNS tunneling and bandwidth thresholds. These are investigative signals, distinct from verified process ownership and Diagnose's evidence contracts. See the [reference](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/REFERENCE.md#network-intelligence).
 
-Runs in the background with no setup. Alerts are color-coded and surface in the
-Timeline tab; a **critical** alert automatically freezes an armed Flight Recorder so
-the evidence is captured before you even look.
+GeoIP lookups read local databases. In v0.39.0 the old online `ip-api.com` fallback was removed; `geoip_online` is ignored for compatibility. Run `netwatch geoip update` explicitly to download DB-IP data; lookup addresses are not sent by that update. See [GeoIP setup](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/REFERENCE.md#geoip-databases).
 
-| Detector | Fires on |
-|----------|----------|
-| **Port scan** | Many distinct destination ports from one source in a short window |
-| **Beaconing** | Regular-interval outbound connections with low jitter (C2-style) |
-| **DNS tunnel** | High-volume unique subdomains or abnormally long query names |
-| **Bandwidth** | Per-interface rate crossing a configurable threshold |
-
-Thresholds are tunable in Settings (`,`). Alert history is bounded and included in
-exported [Flight Recorder](https://github.com/matthart1983/netwatch#flight-recorder)
-incident bundles (`alerts.json`).
-
-## Enrichment
-
-### GeoIP
-- **Source:** MaxMind `.mmdb` (offline, if configured) or `ip-api.com` fallback
-- **Data:** country, city, organization/AS
-- **Cache:** up to 4096 entries; skips private/loopback/link-local IPs
-- **Toggle:** `g` in the Connections tab
-
-### WHOIS / RDAP
-- **Source:** `rdap.org`
-- **Data:** network name, IP range, organization, country
-- **Trigger:** `W` on a selected connection or packet
-
-### Reverse DNS
-- Background resolution via the packet collector's DNS cache (up to 4096 entries,
-  with pending dedup), feeding the `host:` display filter.
+WHOIS/RDAP and reverse DNS have different network behavior. `W` requests WHOIS for selected addresses; the [outbound inventory](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/THREAT-MODEL.md#outbound-inventory) states destinations, disclosed data and automatic versus explicit triggers. See [[Configuration and Privacy]].

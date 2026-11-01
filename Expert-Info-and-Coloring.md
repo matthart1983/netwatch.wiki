@@ -1,27 +1,9 @@
-# Expert Info and Coloring
+# Packet expert information
 
-## Severity Classification
+> Release baseline: [v0.39.0](https://github.com/matthart1983/netwatch/releases/tag/v0.39.0). Reviewed 2026-11-01. [Page source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/wiki/Expert-Info-and-Coloring.md). Development-only behavior is labeled unreleased.
 
-`classify_expert()` in `packets.rs` assigns severity based on protocol and flags:
+Packet colors and expert markers summarize protocol observations, such as resets, DNS errors or handshake messages. They are packet-level heuristics, not a diagnosis that a host is compromised or that a connection failed.
 
-| Condition | Severity | Color |
-|-----------|----------|-------|
-| TCP RST flag | Error | Red |
-| DNS NXDOMAIN / SERVFAIL / Refused | Error | Red |
-| ICMP Unreachable / Time Exceeded | Warn | Yellow |
-| DNS Format Error | Warn | Yellow |
-| TCP Zero Window | Warn | Yellow |
-| HTTP 4xx/5xx responses | Warn | Yellow |
-| TCP FIN flag | Note | Blue |
-| DNS Response | Note | Blue |
-| TLS Server Hello | Note | Blue |
-| TCP SYN (initiating) | Chat | Gray |
-| DNS Query | Chat | Gray |
-| TLS Client Hello | Chat | Gray |
-| ARP | Chat | Gray |
+The [packet collector source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/src/collectors/packets) owns classification and the [packet UI](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/src/ui/packets.rs) renders it. Avoid relying on a copied severity/color table across versions or themes.
 
-## Visual Indicators
-
-- Packet list rows are color-coded by severity
-- Expert dot prefix in the Info column
-- Protocol name is colored by type (DNS=yellow, TLS=magenta, HTTP=green, etc.)
+Use [[Diagnose and Coverage]] for findings supported by diagnostic rules, and retain surrounding traffic when investigating an individual marker.

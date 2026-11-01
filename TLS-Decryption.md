@@ -1,44 +1,11 @@
-# TLS Decryption
+# TLS and QUIC decryption
 
-NetWatch can decrypt **TLS 1.3 application data** when a cooperating client exports
-its session secrets — the same `SSLKEYLOGFILE` mechanism Wireshark uses. It is a
-read-only debugging affordance for traffic *you* control. It cannot decrypt
-third-party or malware traffic, because that traffic never writes a keylog you can
-read.
+> Release baseline: [v0.39.0](https://github.com/matthart1983/netwatch/releases/tag/v0.39.0). Reviewed 2026-11-01. [Page source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/wiki/TLS-Decryption.md). Development-only behavior is labeled unreleased.
 
-## How it works
+With usable session secrets and a supported capture, NetWatch can decrypt TLS 1.3, TLS 1.2 AEAD and QUIC 1-RTT application traffic. HTTP/3 decoding is available over supported decrypted QUIC traffic. Use this for traffic you are authorized to inspect.
 
-1. You tell NetWatch where the keylog file is (Settings → TLS keylog path, or the
-   `tls_keylog_path` config field; the starter config uses `/tmp/sslkeylog.txt`).
-2. A cooperating client is launched with `SSLKEYLOGFILE` pointed at the **same**
-   file. The client appends its per-session secrets there as it connects.
-3. NetWatch watches that file, loads the secrets into an in-memory keylog store,
-   and derives per-record AEAD keys via HKDF.
-4. Captured TLS 1.3 records that match a known secret are decrypted inline in the
-   Packets tab. Filter to just those with `decrypted:true`.
+Follow the [protected keylog setup and cipher support](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/REFERENCE.md#tls-13--12-decryption). Start capture before the connection; verify that the client's TLS backend actually exports keys. Keylogs and decrypted exports contain sensitive data. Stop their producers and clean up keys after the test.
 
-```bash
-SSLKEYLOGFILE=/tmp/sslkeylog.txt curl https://example.com
-SSLKEYLOGFILE=/tmp/sslkeylog.txt google-chrome   # Chrome, Firefox, Node, etc.
-```
+TLS 1.2 legacy CBC is unsupported. TLS 1.3 observed KeyUpdate is handled, but missed-update recovery and capture gaps have limits; see the [decryptor contract](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/src/dpi/tls_decrypt.rs). v0.39.0 lacks the later split-TCP-ClientHello fix. Missing keys or insufficient handshake data leave traffic opaque.
 
-## Scope
-
-**Supported cipher suites:**
-- `TLS_AES_128_GCM_SHA256`
-- `TLS_AES_256_GCM_SHA384`
-- `TLS_CHACHA20_POLY1305_SHA256`
-
-**Decrypts:** TLS 1.3 application data after the handshake completes.
-
-**Not in scope:** TLS 1.2, QUIC application data, 0-RTT early data, post-handshake
-KeyUpdate, and any active interception. A keylog miss never breaks capture — the
-record simply stays opaque.
-
-## Privacy & threat model
-
-The keylog only ever contains secrets the cooperating client chose to export, so
-NetWatch can only read what you already could. This is intentional: it makes TLS
-decryption a debugging tool for your own clients, not a surveillance capability.
-On Linux the [[Sandbox]] further ensures the keylog path is the only secret
-material the process can reach.
+[[Sandbox]] is defense in depth, not a guarantee that the configured keylog is the only secret reachable by the process. The origin of traffic does not itself determine decryptability.

@@ -1,39 +1,9 @@
-# eBPF Process Attribution
+# Process attribution and eBPF
 
-On Linux, NetWatch attributes connections to processes using an **eBPF kprobe**
-rather than polling `lsof`/`ss`. The kprobe attaches to the kernel's connect path
-and emits `(pid, comm, 5-tuple)` events into a ring buffer that NetWatch reads in
-userspace, so process ownership is known at connection time instead of being
-inferred a poll-cycle later. The eBPF loader and ring-buffer reader come from the
-[`netwatch-sdk`](https://github.com/matthart1983/netwatch-sdk) crate.
+> Release baseline: [v0.39.0](https://github.com/matthart1983/netwatch/releases/tag/v0.39.0). Reviewed 2026-11-01. [Page source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/wiki/eBPF-Process-Attribution.md). Development-only behavior is labeled unreleased.
 
-## Attribution sources
+Linux can verify procfs socket ownership; eBPF SDK connect events provide corroborative hints rather than independently verified full-tuple ownership. A compiled feature, installed capability or loaded probe alone does not establish attribution coverage.
 
-The Connections header shows which source is live:
+macOS `lsof`/PKTAP, Windows socket-table observations and FreeBSD observations have different limits; non-Linux process identities are unverified. PKTAP hints cannot overwrite verified ownership. Polling can miss short-lived connections and stale observations must not become current owners.
 
-| Source | Platform | Mechanism |
-|--------|----------|-----------|
-| `attribution: ebpf` | Linux | Kernel kprobe via netwatch-sdk |
-| `attribution: pktap` | macOS | Per-packet PKTAP metadata |
-| `attribution: lsof — ebpf unavailable: …` | Linux fallback | `lsof`/`ss`-style polling, with the reason eBPF didn't load |
-
-## Requirements (Linux)
-
-- Kernel ≥ 5.10
-- Capabilities `cap_bpf` (load the program) and `cap_perfmon` (read the ring buffer)
-
-Grant them without running as root:
-
-```bash
-sudo setcap 'cap_net_raw,cap_bpf,cap_perfmon+eip' "$(which netwatch)"
-```
-
-If eBPF can't load — old kernel, missing capabilities, missing BPF object —
-NetWatch logs the reason and falls back to polling. Nothing crashes; the header
-just reports `lsof` with the cause. See [[Permissions]].
-
-## After setup
-
-Once the kprobe is attached, the [[Sandbox]] drops `CAP_BPF`/`CAP_PERFMON` so no
-*new* BPF programs can be loaded for the rest of the process lifetime — the
-existing kprobe keeps running.
+The [attribution evidence model](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/attribution.md) defines identity, freshness, coverage denominators and controlled results. See [[Permissions]] and [[Platform Support]] for availability. Do not interpret unknown ownership as benign traffic.

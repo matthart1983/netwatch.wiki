@@ -1,41 +1,9 @@
-# Deep Packet Inspection
+# Deep packet inspection
 
-NetWatch decodes 17 application-layer protocols from live capture — real parsing,
-not port-based guesses. Decoders live in `src/dpi/` and run over the reassembled
-L7 payload of each flow.
+> Release baseline: [v0.39.0](https://github.com/matthart1983/netwatch/releases/tag/v0.39.0). Reviewed 2026-11-01. [Page source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/wiki/Deep-Packet-Inspection.md). Development-only behavior is labeled unreleased.
 
-## Protocol decoders
+NetWatch parses application metadata where the captured bytes and protocol implementation allow it. Classifiers, lower-layer parsers, decryption and HTTP/3 decoding are different capabilities; adding their names together produces a misleading protocol count.
 
-| Protocol | What's extracted |
-|----------|------------------|
-| **TLS** | Version, SNI, ALPN, ECH presence, JA4 fingerprint (from ClientHello) |
-| **QUIC** | Initial-packet detection, SNI from reassembled CRYPTO frames, ECH, JA4Q |
-| **HTTP** | Method, host, path, response status |
-| **DNS** | Query name, record type (A/AAAA/CNAME/MX/NS/SOA/SRV/TXT/PTR), response code |
-| **mDNS** | DNS-format multicast service discovery (UDP 5353) |
-| **LLMNR** | Link-local name resolution (UDP 5355; wire-identical to DNS) |
-| **SSH** | Client/server identification banner + version |
-| **MQTT** | Control packet type; client ID on CONNECT |
-| **SNMP** | Version, community string when readable |
-| **BitTorrent** | Peer handshake, info hash |
-| **FTP** | Control-channel commands |
-| **NetBIOS** | Name/datagram/session service type |
-| **SSDP** | M-SEARCH / NOTIFY, service type |
-| **STUN** | Binding request/response |
-| **NTP** | Version/mode |
-| **DHCP** | Message type (Discover/Offer/Request/ACK/…) |
-| **ICMP / ICMPv6 / ARP** | Human-readable type/code, who-has/is-at |
+The [protocol table](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/REFERENCE.md#protocol-decoders) is the maintained support list. DNS-over-TCP is not classified; DoT/DoH surface at the TLS layer. Encrypted application data needs supported session secrets; ECH can hide the real destination name.
 
-## Where it surfaces
-
-- **Packets tab** — per-packet protocol label and layer-by-layer detail pane.
-- **Display filters** — filter by L7 protocol and extracted metadata:
-  `app:tls`, `sni:example.com`, `host:api.github.com`, `ja4:<fp>`, `ech:true`,
-  `decrypted:true`. See [[Display Filters]].
-
-## Related deep dives
-
-- [[TLS Decryption]] — reading decrypted TLS 1.3 application data
-- [[JA4 Fingerprinting]] — client fingerprints for TLS and QUIC
-- [[Stream Reassembly]] — how flows are reassembled before decoding
-- [[Packet Capture Engine]] — the capture → decode pipeline
+See [[Stream Reassembly]], [[TLS Decryption]], [[JA4 Fingerprinting]] and [[Display Filters]]. Partial capture can mean partial metadata, not proof that the protocol or destination is absent.

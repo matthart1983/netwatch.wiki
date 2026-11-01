@@ -1,44 +1,11 @@
-# Permissions
+# Capture permissions
 
-NetWatch operates in two privilege levels and degrades gracefully — restricted
-features display clear messages rather than crashing.
+> Release baseline: [v0.39.0](https://github.com/matthart1983/netwatch/releases/tag/v0.39.0). Reviewed 2026-11-01. [Page source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/wiki/Permissions.md). Development-only behavior is labeled unreleased.
 
-| Feature | Without elevation | With elevation |
-|---------|-------------------|----------------|
-| Interface stats & rates | ✅ | ✅ |
-| Active connections | ✅ | ✅ |
-| Network configuration | ✅ | ✅ |
-| GeoIP & WHOIS | ✅ | ✅ |
-| AI insights | ✅ (if Ollama running) | ✅ |
-| Health probes (ICMP) | ❌ Shows "N/A" | ✅ |
-| Packet capture | ❌ "Permission denied" | ✅ |
-| eBPF process attribution | ❌ falls back to polling | ✅ |
+Start with `netwatch doctor`, then use `netwatch doctor --check-capture` if you want the bounded capture-open check. DNS queries and many interface/connection observations do not inherently need root.
 
-## Linux — `setcap` instead of running as root
+On Linux, follow the [restricted group and file-capability recipe](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/REFERENCE.md#running-without-sudo-linux). Apply ownership and execute restrictions before capabilities, log in again after changing group membership, and repeat the recipe after upgrades. Do not grant capture capabilities to a world-executable binary.
 
-You don't need to run the whole TUI as root. Grant the binary three capabilities
-once and run as your normal user:
+The [systemd service](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/packaging/README.md) grants capabilities to its service user; its binary needs no file capabilities. Do not apply the file-capability recipe indiscriminately to that deployment.
 
-```bash
-sudo setcap 'cap_net_raw,cap_bpf,cap_perfmon+eip' "$(which netwatch)"
-netwatch
-```
-
-| Capability | Unlocks |
-|------------|---------|
-| `cap_net_raw` | Packet capture on a live interface (libpcap) |
-| `cap_bpf` | Loading the process-attribution kprobe (kernel ≥ 5.10) |
-| `cap_perfmon` | Reading the BPF ring buffer |
-
-> **Re-run after every install/upgrade.** `setcap` attaches to a specific binary
-> on disk; `cargo install` and Release tarballs overwrite the file, so the
-> capabilities don't carry over.
-
-After setup the [[Sandbox]] drops these capabilities so no *new* sockets or BPF
-programs can be acquired. See [[eBPF Process Attribution]].
-
-## macOS BPF Access
-
-Packet capture requires `/dev/bpf*` access:
-1. `sudo netwatch` (recommended)
-2. `sudo chmod 644 /dev/bpf*` (persistent until reboot, allows any user to capture)
+macOS/FreeBSD require administrator-managed BPF access; do not make every `/dev/bpf*` device globally readable. Windows requires Npcap and its configured access policy. See [platform permissions](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/REFERENCE.md#permissions). Root access does not establish complete attribution or sandbox containment.

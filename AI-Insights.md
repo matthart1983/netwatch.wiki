@@ -1,82 +1,11 @@
-# AI Insights (Ollama Integration)
+# AI Insights
 
-## Architecture
+> Release baseline: [v0.39.0](https://github.com/matthart1983/netwatch/releases/tag/v0.39.0). Reviewed 2026-11-01. [Page source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/wiki/AI-Insights.md). Development-only behavior is labeled unreleased.
 
-```
-Collectors ──→ NetworkSnapshot::build() ──→ InsightsCollector.submit_snapshot()
-                                                       │
-                                          background thread (analysis_loop)
-                                                       │
-                                              ┌────────▼────────┐
-                                              │ POST /api/chat  │
-                                              │ localhost:11434  │
-                                              └────────┬────────┘
-                                                       │
-                                              Insight { timestamp, text }
-                                                       │
-                                              Arc<Mutex<Vec<Insight>>>
-                                                       │
-                                              UI renders scrollable list
-```
+Insights is off by default and appears inside Diagnose (`9`). Processes is tab `8`. Deterministic findings and remediation guidance do not require a model.
 
-## NetworkSnapshot
+Enable AI Insights in Settings and configure an Ollama-compatible endpoint and an available model. A nonempty retained packet snapshot is needed. See the [complete setup](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/INSIGHTS.md).
 
-Built from the last 500 packets + current connection/health data:
-- Protocol distribution
-- Top 10 destination IPs by packet count
-- Up to 20 unique DNS query domains
-- Up to 50 DNS resolution mappings (IP → hostname)
-- Up to 10 error/warning-severity expert info messages
-- Connection counts (established vs. other)
-- Gateway/DNS RTT and loss
-- Current bandwidth rates
+Requests include addresses, DNS names, decoded packet summaries and network measurements. A remote endpoint receives those data; plain HTTP off-host is warned about but still sent. A localhost endpoint does not prove local-only inference because its server may forward requests.
 
-## Ollama API
-
-- **Endpoint:** `POST http://localhost:11434/api/chat`
-- **Model:** `llama3.2` (configurable)
-- **System prompt:** Network security and performance analyst persona
-- **Settings:** temperature 0.3, max tokens 512, streaming disabled
-- **Timeout:** 30 seconds
-- **HTTP client:** `ureq` v2
-
-## Analysis Schedule
-
-- **Auto:** Every 15 seconds (only when packets are available)
-- **On-demand:** `a` key from any tab
-- **Throttle:** Won't re-analyze if last analysis was < 15 seconds ago
-
-## Output Format
-
-Emoji-prefixed bullet points:
-- 🔴 Critical
-- 🟡 Warning
-- 🟢 Healthy
-- 🔵 Info
-
-## Status States
-
-| Status | UI Display |
-|--------|------------|
-| `Idle` | "Waiting for data..." |
-| `Analyzing` | Spinner animation |
-| `Available` | Scrollable insight list |
-| `Error(msg)` | Error message display |
-| `OllamaUnavailable` | Setup instructions (install Ollama, pull model) |
-
-## Setup
-
-```bash
-# Install Ollama
-curl -fsSL https://ollama.com/install.sh | sh
-
-# Start server
-ollama serve
-
-# Pull model
-ollama pull llama3.2
-
-# Run NetWatch
-sudo netwatch
-# Switch to tab 8 (Insights)
-```
+Commentary can be wrong or disagree with findings and is not validated against Diagnose issue objects. See [disclosure and limitations](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/INSIGHTS.md#data-sent-to-the-endpoint).

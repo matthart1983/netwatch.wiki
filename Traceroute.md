@@ -1,46 +1,9 @@
 # Traceroute
 
-## Architecture
+> Release baseline: [v0.39.0](https://github.com/matthart1983/netwatch/releases/tag/v0.39.0). Reviewed 2026-11-01. [Page source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/wiki/Traceroute.md). Development-only behavior is labeled unreleased.
 
-```
-TracerouteRunner
-  ├── result: Arc<Mutex<TracerouteResult>>
-  │     ├── target: String
-  │     ├── status: Idle | Running | Done | Error(String)
-  │     └── hops: Vec<TracerouteHop>
-  └── run(target) → spawns thread → run_traceroute()
-```
+Press `T` on a selected connection or topology host to start an explicit trace. Traceroute sends probes; no response can reflect filtering and does not by itself establish a failed destination.
 
-## Platform Commands
+Linux prefers a native UDP/TTL path; Windows has a native ICMP API path. Subprocess fallbacks and macOS use depend on platform and target support. Installing a `traceroute` command or running as root is not the universal first fix.
 
-| Platform | Command | Flags |
-|----------|---------|-------|
-| Linux/macOS | `traceroute` | `-n -q 3 -w 1 -m 30` |
-| Windows | `tracert` | `-d -w 1000 -h 30` |
-
-## Hop Data
-
-```rust
-TracerouteHop {
-    hop_number: u8,
-    host: Option<String>,
-    ip: Option<String>,
-    rtt_ms: Vec<Option<f64>>,  // 3 probes
-}
-```
-
-## Output Parsing
-
-`parse_traceroute_output()` handles:
-- Header line skipping (non-numeric first token)
-- All-star hops (no response)
-- Mixed star/RTT hops
-- IP addresses (with/without parentheses)
-- Optional hostname resolution
-
-## UI Integration
-
-- **Connections tab:** Press `T` on selected connection to traceroute remote IP
-- **Topology tab:** Press `T` on selected remote host to traceroute
-- **Overlay:** Centered modal (70% screen) with hop table, color-coded RTTs (green <10ms, yellow <50ms, orange <100ms, red ≥100ms)
-- **Scrollable:** ↑↓ to navigate hops, Esc to close
+See the [implementation](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/src/collectors/traceroute.rs), [[Doctor]] and [outbound inventory](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/THREAT-MODEL.md#outbound-inventory). Startup traces and configured diagnostic traces have separate triggers and controls.

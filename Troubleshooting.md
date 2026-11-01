@@ -1,16 +1,17 @@
 # Troubleshooting
 
-| Problem | Cause | Solution |
-|---------|-------|----------|
-| `Permission denied` on capture | Missing root privileges | Run with `sudo` |
-| `BIOCPROMISC: operation not supported` | Interface doesn't support promisc | Automatic fallback — no action needed |
-| Health shows `N/A` | ICMP requires root | Run with `sudo` |
-| No connections listed | `lsof`/`ss`/`netstat` access restricted | Check permissions |
-| Binary not found | Not built | `cargo build --release`, check `./target/release/netwatch` |
-| Blank screen | Terminal too small or no 256-color support | Ensure ≥80×24 terminal with color support |
-| GeoIP not loading | No internet or rate limited | Results appear after short delay; check connectivity |
-| WHOIS not loading | No internet or rate limited | Same as GeoIP |
-| AI shows "Ollama unavailable" | Ollama not running | `ollama serve` then `ollama pull llama3.2` |
-| AI analysis slow | Local model inference | Depends on hardware; try smaller model |
-| Windows: wrong interface | Friendly name not mapped | Set interface manually or check Npcap install |
-| Traceroute fails | `traceroute`/`tracert` not found or no privileges | Install traceroute package; run with sudo |
+> Release baseline: [v0.39.0](https://github.com/matthart1983/netwatch/releases/tag/v0.39.0). Reviewed 2026-11-01. [Page source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/wiki/Troubleshooting.md). Development-only behavior is labeled unreleased.
+
+Start with `netwatch --version` and `netwatch doctor --json`. Read the reason for each unavailable, degraded or not-checked capability before changing privileges. Use the optional `doctor --check-capture` only when you want to open an interface for a bounded check.
+
+| Symptom | Next step |
+| --- | --- |
+| Capture denied | Check selected interface, [[Permissions]] and the doctor capture result. |
+| Windows capture library missing | Install/repair Npcap and inspect doctor's library reason; SDK installation alone is not runtime installation. |
+| No GeoIP context | Check configured local files or explicitly run `netwatch geoip update`; there is no online lookup fallback. |
+| No owner or partial coverage | Read [[eBPF Process Attribution]]; visibility, identity freshness and platform limits matter. |
+| No Diagnose findings | Inspect [[Diagnose and Coverage]] for unmeasured, learning or stale evidence. |
+| AI waiting/unavailable | Follow [[AI Insights]]; confirm opt-in, endpoint/model and a retained packet snapshot. |
+| Trace incomplete | See [[Traceroute]]; missing replies need not mean the destination is down. |
+
+For a bug report, include version, OS, reproduction and relevant doctor reasons. Review addresses, names, tokens and payload-derived data before sharing logs or exports.

@@ -1,32 +1,9 @@
-# Codebase Statistics
+# Codebase measurements
 
-Approximate, as of v0.24.0. Run the commands yourself for exact current numbers —
-NetWatch ships fast and these drift.
+> Release baseline: [v0.39.0](https://github.com/matthart1983/netwatch/releases/tag/v0.39.0). Reviewed 2026-11-01. [Page source](https://github.com/matthart1983/netwatch/blob/7e79eb92b9f85e3eafa3138df3d32620a0a419c3/docs/wiki/Codebase-Statistics.md). Development-only behavior is labeled unreleased.
 
-| Metric | Value |
-|--------|-------|
-| **Total Rust LOC** | ~34,000 |
-| **Source files** | ~70 `.rs` |
-| **Largest file** | `collectors/packets/mod.rs` (~3,700 lines) |
-| **L7 protocol decoders** | 17 (see [[Deep Packet Inspection]]) |
-| **Tabs** | 9 (see [[Tab System]]) |
-| **Unit tests** | ~470 |
-| **Supported platforms** | macOS, Linux (see [[Platform Support]]) |
+The old v0.24.0 counts are retired. Counts vary by revision, generated code and test discovery method and do not establish quality or supported behavior.
 
-## Largest modules
+For a checkout, `git ls-files '*.rs'` lists tracked Rust files. Use Cargo's test discovery for the relevant package, features and target rather than counting `#[test]` strings.
 
-| File | Layer |
-|------|-------|
-| `collectors/packets/mod.rs` | Data — capture + decode |
-| `app.rs` | Core — state, dispatch |
-| `ui/connections.rs` | UI |
-| `ui/packets.rs` | UI |
-| `ui/dashboard.rs` | UI |
-
-## Reproduce
-
-```bash
-find src -name '*.rs' | xargs wc -l | tail -1     # total LOC
-find src -name '*.rs' | wc -l                      # file count
-grep -rc '#\[test\]\|#\[tokio::test\]' src | awk -F: '{s+=$2} END{print s}'
-```
+See [[Testing]], [[Module Reference]] and [[Platform Support]] for maintained guidance.
